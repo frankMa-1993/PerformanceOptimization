@@ -42,11 +42,16 @@
 │   ├── App.vue                  # 根组件：低效算法 + 频繁 DOM 操作
 │   └── components/
 │       └── BigList.vue          # 万条列表：无虚拟列表 + 大量监听器
+├── e2e/
+│   ├── fixtures.ts              # Playwright：远程图路由 mock
+│   ├── smoke.spec.ts            # @smoke
+│   └── regression.spec.ts       # @regression
 ├── scripts/
 │   └── run-lighthouse.js        # Lighthouse 自动化脚本
 ├── docs/
 │   └── lighthouse-final-screenshot.png  # 性能报告截图
 ├── dist/                        # 构建产物（webpack 输出）
+├── playwright.config.ts         # Playwright / CI 同源配置
 ├── webpack.config.js            # webpack 配置（optimization 全部关闭）
 ├── .babelrc                     # Babel 配置（CommonJS + IE11 目标）
 ├── package.json
@@ -141,22 +146,28 @@
 
 ## 测试策略
 
-本项目**没有单元测试、集成测试或 E2E 测试套件**。
+### E2E（Playwright）
 
-唯一的测试手段是**性能基准测试**：
-- 使用 `npm run lighthouse` 生成 Lighthouse 报告
-- 关注指标：FCP、LCP、TBT、CLS、bundle 体积
-- 截图存档于 `docs/lighthouse-final-screenshot.png`
+- 目录：`e2e/`；配置：`playwright.config.ts`；远程大图/Picsum 在 [`e2e/fixtures.ts`](e2e/fixtures.ts) 中路由 mock。
+- **CI**：`.github/workflows/e2e.yml`（PR 跑 `@smoke`，`main`/`master` push 跑全量并 **shard**）；可选 Slack：`SLACK_WEBHOOK_URL`。
+- **构建开关**：`E2E_LITE=1`（`npm run build:e2e`）时在 [`webpack.config.js`](webpack.config.js) 注入较小列表行数，便于流水线时限内完成；默认仍为教学用大体量列表。
+- **覆盖率 KPI**：采用场景矩阵 ≥80%，见 [`docs/e2e-scenarios.md`](docs/e2e-scenarios.md)。
+- **文档**：[`docs/e2e-setup.md`](docs/e2e-setup.md)、[`docs/e2e-maintenance.md`](docs/e2e-maintenance.md)。
 
-如果你需要引入测试框架（如 Jest、Cypress），请先与用户确认，因为这不是项目的原有设计。
+### 性能基准（Lighthouse）
+
+- 使用 `npm run lighthouse` 生成 Lighthouse 报告；关注 FCP、LCP、TBT、CLS、bundle 体积。
+- 截图存档于 `docs/lighthouse-final-screenshot.png`。
+
+本项目仍**不包含单元测试框架**（如 Jest）；若引入请先与用户确认。
 
 ---
 
 ## 部署说明
 
 - 构建产物为纯静态文件，位于 `dist/` 目录。
-- `dist/index.html` 由 `html-webpack-plugin` 自动生成，会注入 `<script src="/bundle.js">`。
-- 项目本身没有 CI/CD 配置、容器化文件或服务器端代码。
+- `dist/index.html` 由 `html-webpack-plugin` 自动生成并注入拆分后的入口脚本。
+- CI：`GitHub Actions` E2E 工作流见 `.github/workflows/e2e.yml`。
 - 可直接将 `dist/` 内容部署到任意静态托管服务（Nginx、GitHub Pages、Vercel 等）。
 
 ---

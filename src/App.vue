@@ -79,7 +79,8 @@ export default {
       if (!labelMap.has(r)) labelMap.set(r, palette[a] + palette[b]);
     }
   }
-  for (let i = 0; i < 10000; i++) {
+  const rowCount = process.env.E2E_LITE === '1' ? 200 : 10000;
+  for (let i = 0; i < rowCount; i += 1) {
     this.rows.push({
       id: i,
       label: (labelMap.get(i % 97) || '甲子') + i,

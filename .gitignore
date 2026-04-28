@@ -4,3 +4,9 @@ dist/
 .DS_Store
 lighthouse-report*
 lh.json
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

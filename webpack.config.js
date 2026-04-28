@@ -1,4 +1,5 @@
 const path = require('path');
+const webpack = require('webpack');
 const VueLoaderPlugin = require('vue-loader/lib/plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 
@@ -56,6 +57,10 @@ module.exports = {
     new HtmlWebpackPlugin({
       template: path.resolve(__dirname, 'public/index.html'),
       inject: true,
+    }),
+    // E2E / CI：设为 "1" 时减小列表行数，便于流水线时限内完成（默认 "0" 保持演示）
+    new webpack.DefinePlugin({
+      'process.env.E2E_LITE': JSON.stringify(process.env.E2E_LITE || '0'),
     }),
   ],
   resolve: {

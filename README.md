@@ -92,6 +92,20 @@ npm run build
 
 产物输出至 `dist/` 目录。
 
+### E2E 端到端测试（Playwright）
+
+本地：安装浏览器一次 `npx playwright install chromium`，然后：
+
+```bash
+npm run build:e2e
+npm run test:e2e              # smoke + regression
+npm run test:e2e:smoke        # 仅门禁 smoke
+```
+
+详细说明、云端 CI、部署探测与环境变量见 **[docs/e2e-setup.md](./docs/e2e-setup.md)**；场景覆盖率矩阵见 **[docs/e2e-scenarios.md](./docs/e2e-scenarios.md)**；维护说明见 **[docs/e2e-maintenance.md](./docs/e2e-maintenance.md)**。
+
+GitHub Actions：`.github/workflows/e2e.yml`（PR / main）、`.github/workflows/e2e-deploy-smoke.yml`（对已部署 URL 手工触发 smoke）。
+
 ### 性能测试
 
 ```bash

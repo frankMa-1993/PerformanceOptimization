@@ -1,0 +1,56 @@
+name: E2E Deploy Smoke
+
+# 对已部署站点执行 smoke（不构建本站、不启动本地静态服务）。
+# 适用于合并后 CD 结束后的探测，或手动验证生产/预发 URL。
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: '部署站点 Base URL（含协议，无末尾斜杠）'
+        required: true
+        type: string
+        default: 'https://example.com'
+
+jobs:
+  prod-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: true
+      E2E_SKIP_WEBSERVER: '1'
+      E2E_BASE_URL: ${{ github.event.inputs.base_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run smoke against deployed URL
+        run: npx playwright test --project=smoke
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-deploy-smoke-${{ github.run_id }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Failure notify (optional Slack)
+        if: failure()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          if [ -z "${SLACK_WEBHOOK_URL:-}" ]; then exit 0; fi
+          curl -sS -X POST -H 'Content-type: application/json' \
+            --data "{\"text\":\"部署 Smoke 失败: ${{ github.event.inputs.base_url }} — ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
+            "$SLACK_WEBHOOK_URL"
